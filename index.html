@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin stop motion</title>
+<style>
+  body { margin: 0; background: #e9e6df; color: #222; font: 16px/1.4 system-ui, sans-serif; }
+  #controls { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; padding: 14px 20px; background: #fff; border-bottom: 1px solid #ccc; }
+  label { display: grid; gap: 3px; font-size: 13px; color: #555; }
+  select, button { font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid #888; border-radius: 6px; background: #fff; color: #222; }
+  button { cursor: pointer; }
+  #print { background: #222; color: #fff; border-color: #222; }
+  #info { padding: 10px 20px 0; margin: 0; }
+  #sheet { padding: 14px 20px 30px; }
+  #sheet svg { display: block; margin: auto; width: 100%; max-width: 1100px; height: auto; background: #fff; box-shadow: 0 2px 12px #0003; }
+  @media print {
+    body { background: none; }
+    #controls, #info, #coin { display: none; }
+    #sheet { padding: 0; }
+    #sheet svg { width: var(--page-width); height: var(--page-height); max-width: none; box-shadow: none; margin: 0; }
+  }
+</style>
+<style id="page-size"></style>
+</head>
+<body>
+<div id="controls">
+  <label>Motion <select id="motion"></select></label>
+  <label>Coin <select id="coin-type"></select></label>
+  <label>Photos <select id="detail"><option value="0">Fewer</option><option value="1" selected>Medium</option><option value="2">More</option></select></label>
+  <label>Circles <select id="blank"><option value="">Printed</option><option value="yes">Draw your own</option></select></label>
+  <label>Paper <select id="paper"></select></label>
+  <label>Preview speed <select id="fps"><option value="6">6 photos a second</option><option value="8">8 photos a second</option><option value="12" selected>12 photos a second</option></select></label>
+  <button id="play">Play preview</button>
+  <button id="print">Print</button>
+</div>
+<p id="info"></p>
+<div id="sheet"></div>
+<script src="motions.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const { COINS, PAPERS, MOTIONS, sheet } = StopMotion;
+  const fill = (id, entries, label) => {
+    for (const [key, value] of Object.entries(entries)) $(id).add(new Option(value[label], key));
+  };
+  fill("motion", MOTIONS, "title");
+  fill("coin-type", COINS, "name");
+  fill("paper", PAPERS, "name");
+
+  // Choices live in the URL, so a sheet can be bookmarked.
+  const fields = ["motion", "coin-type", "detail", "blank", "paper", "fps"];
+  const saved = new URLSearchParams(location.hash.slice(1));
+  for (const id of fields) {
+    if ([...$(id).options].some((o) => o.value === saved.get(id))) $(id).value = saved.get(id);
+  }
+
+  let current, timer = null;
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    $("play").textContent = "Play preview";
+    $("coin").setAttribute("visibility", "hidden");
+  }
+
+  function play() {
+    const { film, loops } = current;
+    const fps = Number($("fps").value);
+    // A motion that ends holds its last photo for a second before repeating.
+    const length = film.length + (loops ? 0 : fps);
+    let photo = 0;
+    const show = () => {
+      const p = film[Math.min(photo, film.length - 1)];
+      $("coin").setAttribute("cx", p.x);
+      $("coin").setAttribute("cy", p.y);
+      photo = (photo + 1) % length;
+    };
+    show();
+    $("coin").setAttribute("visibility", "visible");
+    $("play").textContent = "Stop preview";
+    timer = setInterval(show, 1000 / fps);
+  }
+
+  function render() {
+    const wasPlaying = timer !== null;
+    if (wasPlaying) stop();
+    const paper = $("paper").value;
+    current = sheet({
+      motion: $("motion").value, coin: $("coin-type").value, paper,
+      detail: Number($("detail").value), blank: $("blank").value !== "",
+    });
+    $("sheet").innerHTML = current.svg;
+    $("page-size").textContent =
+      `@page { size: ${PAPERS[paper].css}; margin: 0 } :root { --page-width: ${current.page.width}mm; --page-height: ${current.page.height - 0.5}mm }`;
+    const seconds = (current.film.length / Number($("fps").value)).toFixed(1);
+    $("info").textContent =
+      `${current.film.length} photos make ${seconds} seconds of film. ` +
+      `Print at 100% or "actual size", not "fit to page".` + (current.loops ? " This one loops: repeat the photos to keep it going." : "");
+    history.replaceState(null, "", "#" + new URLSearchParams(fields.map((id) => [id, $(id).value])));
+    if (wasPlaying) play();
+  }
+
+  for (const id of fields) $(id).addEventListener("change", render);
+  $("play").addEventListener("click", () => (timer === null ? play() : stop()));
+  $("print").addEventListener("click", () => window.print());
+  render();
+</script>
+</body>
+</html>
