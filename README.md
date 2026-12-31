@@ -21,6 +21,8 @@ the spacing by hand.
 ## Adding a motion
 
 Write a builder in `motions.js` and add it to `MOTIONS`. A builder returns the
-circle positions, the order in which the coin visits them, and the scene as
-SVG, in millimeters. `node --test` checks that every motion fits the page with
-every coin and paper size.
+scene as SVG and a list of coins, in millimeters. Each coin has its circle
+positions (`spots`) and an `order`: which circle it is on in each photo. A
+circle that repeats in the order is a pause. `node --test` checks that every
+motion fits the page with every coin and paper size, and that two coins never
+overlap.

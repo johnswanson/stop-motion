@@ -16,7 +16,7 @@
   #sheet svg { display: block; margin: auto; width: 100%; max-width: 1100px; height: auto; background: #fff; box-shadow: 0 2px 12px #0003; }
   @media print {
     body { background: none; }
-    #controls, #info, #coin { display: none; }
+    #controls, #info, .coin { display: none; }
     #sheet { padding: 0; }
     #sheet svg { width: var(--page-width); height: var(--page-height); max-width: none; box-shadow: none; margin: 0; }
   }
@@ -60,23 +60,26 @@
     clearInterval(timer);
     timer = null;
     $("play").textContent = "Play preview";
-    $("coin").setAttribute("visibility", "hidden");
+    for (const el of document.querySelectorAll(".coin")) el.setAttribute("visibility", "hidden");
   }
 
   function play() {
-    const { film, loops } = current;
+    const { coins, photos, loops } = current;
+    const elements = [...document.querySelectorAll(".coin")];
     const fps = Number($("fps").value);
     // A motion that ends holds its last photo for a second before repeating.
-    const length = film.length + (loops ? 0 : fps);
+    const length = photos + (loops ? 0 : fps);
     let photo = 0;
     const show = () => {
-      const p = film[Math.min(photo, film.length - 1)];
-      $("coin").setAttribute("cx", p.x);
-      $("coin").setAttribute("cy", p.y);
+      coins.forEach(({ film }, i) => {
+        const p = film[Math.min(photo, photos - 1)];
+        elements[i].setAttribute("cx", p.x);
+        elements[i].setAttribute("cy", p.y);
+      });
       photo = (photo + 1) % length;
     };
     show();
-    $("coin").setAttribute("visibility", "visible");
+    for (const el of elements) el.setAttribute("visibility", "visible");
     $("play").textContent = "Stop preview";
     timer = setInterval(show, 1000 / fps);
   }
@@ -92,9 +95,10 @@
     $("sheet").innerHTML = current.svg;
     $("page-size").textContent =
       `@page { size: ${PAPERS[paper].css}; margin: 0 } :root { --page-width: ${current.page.width}mm; --page-height: ${current.page.height - 0.5}mm }`;
-    const seconds = (current.film.length / Number($("fps").value)).toFixed(1);
+    const seconds = (current.photos / Number($("fps").value)).toFixed(1);
     $("info").textContent =
-      `${current.film.length} photos make ${seconds} seconds of film. ` +
+      `${current.photos} photos make ${seconds} seconds of film. ` +
+      (current.coins.length > 1 ? "You need two coins. " : "") +
       `Print at 100% or "actual size", not "fit to page".` + (current.loops ? " This one loops: repeat the photos to keep it going." : "");
     history.replaceState(null, "", "#" + new URLSearchParams(fields.map((id) => [id, $(id).value])));
     if (wasPlaying) play();
