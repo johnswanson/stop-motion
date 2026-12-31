@@ -95,7 +95,8 @@
     const mid = STEPS + STEPS / 2;
     const roll = (key) => [...left[key].slice(mid), ...right[key], ...left[key].slice(0, mid + 1)];
     const points = roll("points"), straightness = roll("along");
-    const speed = (i) => 1 + 2 * (0.5 - 0.5 * Math.cos(Math.PI * straightness[i]));
+    const TOP_SPEED = 7; // at the crossing, compared with the curves
+    const speed = (i) => 1 + (TOP_SPEED - 1) * (0.5 - 0.5 * Math.cos(Math.PI * straightness[i]));
 
     const at = travel(points, speed);
     const spots = [];
@@ -116,7 +117,7 @@
       `${whole} stroke-width="${f(trackWidth - 1)}" stroke="#fff"/>` +
       finish +
       pine(cx - 9, cy - R - 2, 1.1) + pine(cx + 5, cy - R + 1, 0.8) +
-      pine(cx + 10, cy + R + 16, 1.1) + pine(cx - 6, cy + R + 18, 0.8);
+      pine(cx + 8, cy + R + 3 + trackWidth / 2, 1.1) + pine(cx - 7, cy + R + 5 + trackWidth / 2, 0.8);
     return { coins: [{ spots, order: inOrder(spots) }], loops: true, scene };
   }
 
@@ -185,7 +186,7 @@
   }
 
   function coaster(page, coin, detail) {
-    const photos = [16, 22, 26][detail];
+    const photos = [14, 18, 20][detail];
     const r = coin.diameter / 2 + CLEARANCE;
     const ground = page.height - MARGIN - 6;
     const x0 = MARGIN + r + 2;
@@ -195,7 +196,7 @@
     // hilltop would have to bend tighter than the coin is wide.
     const tall = 78 * Math.min(1, 14 / (r + 3.6));
     // Track shape: [width, height at the end], joined by smooth cosine curves.
-    const pieces = [[8, tall], [78, 0], [66, tall * 0.59], [66, 0], [20, 0]];
+    const pieces = [[4, tall], [82, 0], [66, tall * 0.59], [66, 0], [20, 0]];
     const points = [];
     let x = x0, h = tall;
     for (const [w, end] of pieces) {
@@ -208,7 +209,7 @@
     }
     points.push({ x, y: low });
     // Energy is conserved: speed squared grows with the distance fallen.
-    const speed = (i) => Math.sqrt(0.09 + (0.91 * (points[i].y - points[0].y)) / tall);
+    const speed = (i) => Math.sqrt(0.05 + (0.95 * (points[i].y - points[0].y)) / tall);
     const at = travel(points, speed);
     const spots = [];
     for (let k = 0; k < photos; k++) spots.push(at(k / (photos - 1)));
@@ -250,7 +251,7 @@
     path(`M${f(x)} ${f(y - s)}Q${f(x)} ${f(y)} ${f(x + s)} ${f(y)}Q${f(x)} ${f(y)} ${f(x)} ${f(y + s)}Q${f(x)} ${f(y)} ${f(x - s)} ${f(y)}Q${f(x)} ${f(y)} ${f(x)} ${f(y - s)}z`);
 
   function race(page, coin, detail) {
-    const n = [8, 12, 16][detail];
+    const n = [8, 12, 14][detail];
     const r = coin.diameter / 2 + CLEARANCE;
     const lane = 2 * r + 10;
     const top = 80;
@@ -262,8 +263,8 @@
     };
     const coins = [
       run(top + lane / 2, (u) => u),
-      // Constant acceleration from a slow start, so the first circles stay far enough apart to read.
-      run(top + 1.5 * lane, (u) => 0.3 * u + 0.7 * u * u),
+      // Speeds up from a slow start, not from a standstill, so the first circles stay far enough apart to read.
+      run(top + 1.5 * lane, (u) => 0.25 * u + 0.75 * u ** 2.5),
     ];
     const left = MARGIN, right = page.width - MARGIN;
     const cell = lane / 6;
@@ -445,9 +446,13 @@
   function orbit(page, coin, detail) {
     const photos = [16, 24, 36][detail];
     const r = coin.diameter / 2 + CLEARANCE;
-    const e = 0.62;
     const top = 32 + r, bottom = page.height - MARGIN - 2 - r;
-    const b = (bottom - top) / 2, a = b / Math.sqrt(1 - e * e);
+    const b = (bottom - top) / 2;
+    // The more stretched the orbit, the bigger the change in speed. Big coins
+    // need a rounder one, to leave room for the sun.
+    let e = 0.72;
+    while (e > 0.62 && (b / Math.sqrt(1 - e * e)) * (1 - e) - r < 12) e -= 0.01;
+    const a = b / Math.sqrt(1 - e * e);
     const cx = page.width / 2, cy = (top + bottom) / 2;
     const spots = [];
     for (let k = 0; k < photos; k++) {
@@ -493,8 +498,8 @@
       points.push({ x: enter + R * Math.sin(t) + lean, y: low - R * (1 - Math.cos(t)) });
     }
     for (let i = 0; i <= STEPS; i++) points.push({ x: enter + shift + ((x1 - enter - shift) * i) / STEPS, y: low });
-    // Speed squared falls with height. At the top it is just enough to stay on the track.
-    const at = travel(points, (i) => Math.sqrt(1 - (0.8 * (low - points[i].y)) / (2 * R)));
+    // Speed squared falls with height.
+    const at = travel(points, (i) => Math.sqrt(1 - (0.92 * (low - points[i].y)) / (2 * R)));
     const sample = (n) => Array.from({ length: n }, (_, k) => at(k / (n - 1)));
     const closest = (spots) =>
       Math.min(...spots.flatMap((p, i) => spots.slice(0, i).map((q) => Math.hypot(p.x - q.x, p.y - q.y))));

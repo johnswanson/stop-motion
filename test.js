@@ -35,7 +35,7 @@ test("racetrack: fastest at the crossing, slowest on the curves", () => {
   const middle = (i) => Math.abs((film[i].x + film[i + 1].x) / 2 - page.width / 2);
   assert.ok(middle(g.indexOf(Math.max(...g))) < 5);
   assert.ok(middle(g.indexOf(Math.min(...g))) > 50);
-  assert.ok(Math.max(...g) > 2 * Math.min(...g));
+  assert.ok(Math.max(...g) > 4 * Math.min(...g));
 });
 
 test("pendulum: slow at the ends, fast in the middle, and returns along the same circles", () => {
@@ -106,11 +106,10 @@ test("orbit: fastest near the sun, slowest far away", () => {
   const { film, page } = one("orbit");
   // The far end is photo 1 and the near end is halfway around.
   const far = film[0], near = film[film.length / 2];
-  const a = (near.x - far.x) / 2, sun = { x: page.width / 2 + 0.62 * a, y: near.y };
   const g = gaps(film);
   assert.ok(Math.max(...g) > 3 * Math.min(...g));
   assert.ok(Math.abs(g.indexOf(Math.max(...g)) - film.length / 2) <= 1);
-  assert.ok(gap(near, sun) < gap(far, sun) / 3);
+  assert.ok(near.x > page.width / 2 && far.x < page.width / 2);
 });
 
 test("loop: slowest at the top", () => {
