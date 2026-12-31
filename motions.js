@@ -8,8 +8,9 @@
     dime: { name: "Dime", diameter: 17.91 },
     nickel: { name: "Nickel", diameter: 21.21 },
     quarter: { name: "Quarter", diameter: 24.26 },
-    dollar: { name: "Dollar coin", diameter: 26.49 },
+    dollar: { name: "Small dollar", diameter: 26.49 },
     half: { name: "Half dollar", diameter: 30.61 },
+    bigDollar: { name: "Large dollar", diameter: 38.1 },
   };
   const PAPERS = {
     letter: { name: "US Letter", width: 279.4, height: 215.9, css: "11in 8.5in" },
@@ -184,7 +185,7 @@
   }
 
   function coaster(page, coin, detail) {
-    const photos = [16, 22, 28][detail];
+    const photos = [16, 22, 26][detail];
     const r = coin.diameter / 2 + CLEARANCE;
     const ground = page.height - MARGIN - 6;
     const x0 = MARGIN + r + 2;
@@ -325,9 +326,10 @@
   }
 
   function billiards(page, coin, detail) {
-    const [before, after] = [[4, 6], [6, 9], [8, 12]][detail];
+    const [before, after] = [[4, 6], [6, 9], [8, 10]][detail];
     const r = coin.diameter / 2 + CLEARANCE;
-    const table = { x: MARGIN, y: 46, w: page.width - 2 * MARGIN, h: page.height - 46 - MARGIN };
+    const top = Math.max(46, MARGIN + 2 * r + 3); // below the coin tester
+    const table = { x: MARGIN, y: top, w: page.width - 2 * MARGIN, h: page.height - top - MARGIN };
     const rail = 6;
     const start = { x: table.x + rail + r + 16, y: table.y + table.h - rail - r - 12 };
     const pocket = { x: table.x + table.w - r - 5, y: table.y + r + 5 };
